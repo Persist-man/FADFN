@@ -1,0 +1,9 @@
+path: ./CCTSDB2021_YOLO
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: mandatory
+  1: prohibitory
+  2: warning

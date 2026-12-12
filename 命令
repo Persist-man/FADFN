@@ -1,0 +1,5 @@
+
+#训练命令行
+yolo task=detect mode=train  model=ultralytics/cfg/models/v8/yolov8n-frd.yaml  data=ultralytics/cfg/datasets/MY_TT100K.yaml epochs=200  imgsz=640  batch=16  workers=8  optimizer='SGD'  lr0=0.01  lrf=0.01  momentum=0.937  weight_decay=0.0005  warmup_epochs=3.0  cos_lr=True  patience=50  close_mosaic=10   amp=True  pretrained=yolov8n.pt  project='tt100k_improved'  name='exp1'
+#推理
+yolo task=detect mode=predict model=yolov8n.pt source='图片/视频/摄像头路径' [可选参数]
