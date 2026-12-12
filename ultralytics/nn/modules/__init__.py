@@ -75,6 +75,7 @@ from .conv import (
     RepConv,
     SpatialAttention,
 )
+from .fadfn import FADFN, FrequencyGate, HaarDWTFast, HaarIWTFast
 from .head import (
     OBB,
     OBB26,
@@ -106,10 +107,6 @@ from .transformer import (
     TransformerEncoderLayer,
     TransformerLayer,
 )
-
-from .fadfn import FADFN,HaarDWTFast,HaarIWTFast,FrequencyGate
-
-
 
 __all__ = (
     "AIFI",
@@ -199,9 +196,7 @@ __all__ = (
 
 __all__ += (
     "FADFN",
+    "FrequencyGate",
     "HaarDWTFast",
     "HaarIWTFast",
-    "FrequencyGate",
-
 )
-

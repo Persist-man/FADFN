@@ -79,6 +79,9 @@ from ultralytics.nn.modules import (
     YOLOESegment26,
     v10Detect,
 )
+from ultralytics.nn.modules.fadfn import (
+    FADFN,
+)
 from ultralytics.utils import (
     DEFAULT_CFG_DICT,
     LOGGER,
@@ -116,15 +119,6 @@ from ultralytics.utils.torch_utils import (
     smart_inference_mode,
     time_sync,
 )
-
-from ultralytics.nn.modules.fadfn import (
-    FADFN,
-    HaarDWTFast,
-    HaarIWTFast,
-    FrequencyGate,
-)
-
-
 
 
 class BaseModel(torch.nn.Module):
@@ -2200,8 +2194,8 @@ def parse_model(d, ch, verbose=True):
             c2 = args[1] if args[3] else args[1] * 4
         elif m is torch.nn.BatchNorm2d:
             args = [ch[f]]
-        #===============MSGA==============
-        #=============FADFN=================
+        # ===============MSGA==============
+        # =============FADFN=================
         elif m is FADFN:
             # FADFN 双输入：f[-1] 为低层特征，f[-2] 为高层特征
             # 显式从 args 中读取三通道参数，避免 ch[f] 索引报错
