@@ -1,4 +1,3 @@
-import os
 import random
 import shutil
 from pathlib import Path
@@ -9,17 +8,14 @@ target_dir = Path(r"F:\CCTSDB2021_YOLO")  # 整理后的输出路径
 val_ratio = 0.1  # 验证集比例，0.1 代表 10% (即 8:1:1 划分)
 
 # 类别映射 (根据 dataset 说明，0/1/2 对应如下)
-class_names = {
-    0: "mandatory",
-    1: "prohibitory",
-    2: "warning"
-}
+class_names = {0: "mandatory", 1: "prohibitory", 2: "warning"}
 
 
 # ----------------------------------------------------
 
+
 def make_dirs(base_path):
-    """创建 YOLO 训练所需的目录结构"""
+    """创建 YOLO 训练所需的目录结构."""
     for split in ["train", "val", "test"]:
         for sub in ["images", "labels"]:
             (base_path / "images" / split).mkdir(parents=True, exist_ok=True)
@@ -27,7 +23,7 @@ def make_dirs(base_path):
 
 
 def copy_files(img_list, label_dir, split_name):
-    """复制图像和对应的标签文件到目标目录"""
+    """复制图像和对应的标签文件到目标目录."""
     for img_path in img_list:
         # 复制图像
         shutil.copy(img_path, target_dir / "images" / split_name / img_path.name)
@@ -38,7 +34,7 @@ def copy_files(img_list, label_dir, split_name):
 
 
 def create_yaml(target_dir, class_names):
-    """生成 YOLO 训练用的 yaml 配置文件"""
+    """生成 YOLO 训练用的 yaml 配置文件."""
     yaml_content = f"""path: {target_dir.as_posix()}
 train: images/train
 val: images/val
@@ -57,7 +53,6 @@ names:
 def main():
     print("🚀 开始整理 CCTSDB 2021 数据集...")
     make_dirs(target_dir)
-
 
     # 1. 处理官方测试集 (保持不变)
     print("📦 正在复制官方测试集...")
