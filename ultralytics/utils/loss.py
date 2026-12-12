@@ -108,7 +108,6 @@ class DFLoss(nn.Module):
         ).mean(-1, keepdim=True)
 
 
-
 class BboxLoss(nn.Module):
     """Criterion class for computing training losses for bounding boxes."""
 
@@ -155,8 +154,6 @@ class BboxLoss(nn.Module):
             loss_dfl = loss_dfl.sum() / target_scores_sum
 
         return loss_iou, loss_dfl
-
-
 
 
 class RLELoss(nn.Module):

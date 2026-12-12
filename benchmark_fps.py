@@ -1,7 +1,6 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
-YOLO 检测模型 FPS 基准测试（论文 / 最终报告级）
+YOLO 检测模型 FPS 基准测试（论文 / 最终报告级）.
 
 为什么不用单次 200 次循环的写法：
   1. GPU 空闲时 SM 时钟可能只有 200~300 MHz，短 warmup 会把"升频过程"算进结果；
@@ -65,6 +64,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 try:
     import cv2
+
     from ultralytics import YOLO
     from ultralytics.utils.torch_utils import get_flops
 except Exception as exc:  # pragma: no cover
@@ -100,16 +100,16 @@ DEFAULT_MODELS: dict[str, str] = {
     # "FADFN(全部)": "runs/detect/tt100k_improved/exp-harr-replace/weights/best.pt",
     # 'YOLOv5n': 'runs/detect/tt100k_improved/exp-yolov5n/weights/best.pt',
     # 'YOLO11n': 'runs/detect/tt100k_improved/exp-yolo11n/weights/best.pt',
-    '仅压缩通道+P2':   'runs/detect/tt100k_improved/exp-yolov8n-p2-only/weights/best.pt',
+    "仅压缩通道+P2": "runs/detect/tt100k_improved/exp-yolov8n-p2-only/weights/best.pt",
 }
 
 DEFAULT_IMGSZ = 640
 DEFAULT_BATCH_SIZES = "1,8"
-DEFAULT_RUNS = 200          # 纯前向每轮迭代数
-DEFAULT_E2E_RUNS = 100      # 端到端每轮迭代数
-DEFAULT_REPEATS = 5         # 独立重复轮数
+DEFAULT_RUNS = 200  # 纯前向每轮迭代数
+DEFAULT_E2E_RUNS = 100  # 端到端每轮迭代数
+DEFAULT_REPEATS = 5  # 独立重复轮数
 DEFAULT_WARMUP_SECONDS = 2.0
-DEFAULT_DIST_RUNS = 100     # 逐次分布统计的采样次数（纯前向）
+DEFAULT_DIST_RUNS = 100  # 逐次分布统计的采样次数（纯前向）
 DEFAULT_DIST_RUNS_E2E = 50
 DEFAULT_CONF, DEFAULT_IOU, DEFAULT_MAX_DET = 0.25, 0.7, 300
 
@@ -201,7 +201,7 @@ def pad(text: object, width: int, align: str = "<") -> str:
     return text + " " * gap if align == "<" else " " * gap + text
 
 
-def fmt(value: float | int | None, digits: int = 2) -> str:
+def fmt(value: float | None, digits: int = 2) -> str:
     if value is None:
         return "—"
     if isinstance(value, int):
@@ -264,7 +264,7 @@ def warmup(
     max_iters: int = 5000,
     inference: bool = False,
 ) -> tuple[int, float]:
-    """时间型 warmup：至少 min_iters 次且至少 seconds 秒。"""
+    """时间型 warmup：至少 min_iters 次且至少 seconds 秒。."""
     n = 0
     start = time.perf_counter()
     context = torch.inference_mode() if inference else nullcontext()
@@ -359,7 +359,7 @@ class GpuMonitor:
 
 
 def gpu_compute_apps() -> list[str]:
-    """返回当前占用 GPU 的其他进程（排除本进程）。"""
+    """返回当前占用 GPU 的其他进程（排除本进程）。."""
     try:
         out = subprocess.run(
             [
@@ -410,7 +410,7 @@ def active_power_scheme() -> str | None:
 
 
 def is_high_performance_scheme(scheme: str | None) -> bool | None:
-    """True=高性能/卓越性能，False=其他已知方案，None=无法判断。"""
+    """True=高性能/卓越性能，False=其他已知方案，None=无法判断。."""
     if not scheme:
         return None
     match = re.search(r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})", scheme)
@@ -447,7 +447,7 @@ def friendly_power_scheme(scheme: str | None) -> str | None:
 
 
 def system_cpu_load(interval: float = 0.3) -> float | None:
-    """测量前系统 CPU 占用百分比（用于提示后台程序对 eager 前向的干扰）。"""
+    """测量前系统 CPU 占用百分比（用于提示后台程序对 eager 前向的干扰）。."""
     if not PSUTIL_AVAILABLE:
         return None
     try:
@@ -504,14 +504,14 @@ def collect_env(device: str, monitor: GpuMonitor, priority_set: bool, priority_e
 # 输入构造
 # =============================================================================
 def make_pure_input(batch: int, imgsz: int, device: str, half: bool, seed: int) -> torch.Tensor:
-    """固定随机张量。卷积计算量与像素内容无关，固定输入保证可复现。"""
+    """固定随机张量。卷积计算量与像素内容无关，固定输入保证可复现。."""
     generator = torch.Generator().manual_seed(seed)
     x = torch.randn(batch, 3, imgsz, imgsz, generator=generator)
     return x.to(device=device, dtype=torch.float16 if half else torch.float32)
 
 
 def find_images(max_images: int, resize_mode: str = "square", imgsz: int = 640) -> tuple[list[np.ndarray], Path | None]:
-    """加载真实图片；resize_mode: none / short / square。
+    """加载真实图片；resize_mode: none / short / square。.
 
     - square: 直接缩放到 imgsz×imgsz，适合论文里"输入 640×640"的协议；
     - short : 短边缩放到 imgsz，保留长宽比，再交给 predict 做 letterbox；
@@ -557,16 +557,14 @@ def warmup_with_clock_check(
     max_iters: int,
     inference: bool = False,
 ) -> tuple[int, float, dict]:
-    """warmup；若 SM 时钟仍低于最大值的 70%，再补一轮 warmup。"""
+    """Warmup；若 SM 时钟仍低于最大值的 70%，再补一轮 warmup。."""
     n, duration = warmup(call, device, seconds, max_iters=max_iters, inference=inference)
     snap = monitor.snapshot()
     max_clock = monitor.max_sm_clock
     if monitor.ok and max_clock:
         clock = snap.get("sm_clock_mhz", 0)
         if clock < 0.70 * max_clock:
-            n2, duration2 = warmup(
-                call, device, seconds, min_iters=0, max_iters=max_iters, inference=inference
-            )
+            n2, duration2 = warmup(call, device, seconds, min_iters=0, max_iters=max_iters, inference=inference)
             n += n2
             duration += duration2
             snap = monitor.snapshot()
@@ -574,7 +572,7 @@ def warmup_with_clock_check(
 
 
 def pure_distribution(net, x: torch.Tensor, runs: int, cuda: bool) -> list[float]:
-    """逐次前向时间。CUDA：每轮一对 Event；CPU：perf_counter。"""
+    """逐次前向时间。CUDA：每轮一对 Event；CPU：perf_counter。."""
     if runs <= 0:
         return []
     if cuda:
@@ -671,7 +669,7 @@ def measure_pure(
     net.eval()
     batch = x.shape[0]
     cuda = x.is_cuda
-    call = lambda: net(x)  # noqa: E731
+    call = lambda: net(x)
     warm_iters, warm_seconds, snap_before = warmup_with_clock_check(
         call, device, warmup_seconds, monitor, max_iters=5000, inference=True
     )
@@ -734,7 +732,7 @@ def measure_graph(
     warmup_seconds: float,
     monitor: GpuMonitor,
 ) -> Measurement:
-    """CUDA Graph 捕获 net(x) 后重放，剔除 Python / kernel launch 开销。"""
+    """CUDA Graph 捕获 net(x) 后重放，剔除 Python / kernel launch 开销。."""
     if not x.is_cuda:
         raise RuntimeError("CUDA Graph 仅在 CUDA 设备上可用")
     net.eval()
@@ -742,19 +740,17 @@ def measure_graph(
 
     side = torch.cuda.Stream()
     side.wait_stream(torch.cuda.current_stream())
-    with torch.cuda.stream(side):
-        with torch.inference_mode():
-            for _ in range(30):
-                net(x)
+    with torch.cuda.stream(side), torch.inference_mode():
+        for _ in range(30):
+            net(x)
     torch.cuda.current_stream().wait_stream(side)
     torch.cuda.synchronize()
 
     graph = torch.cuda.CUDAGraph()
-    with torch.inference_mode():
-        with torch.cuda.graph(graph):
-            net(x)
+    with torch.inference_mode(), torch.cuda.graph(graph):
+        net(x)
 
-    call = lambda: graph.replay()  # noqa: E731
+    call = lambda: graph.replay()
     warm_iters, warm_seconds, snap_before = warmup_with_clock_check(
         call, device, warmup_seconds, monitor, max_iters=5000
     )
@@ -828,10 +824,10 @@ def measure_e2e(
     warmup_seconds: float,
     monitor: GpuMonitor,
 ) -> Measurement:
-    kwargs = dict(imgsz=imgsz, conf=conf, iou=iou, max_det=max_det, verbose=False, device=device)
+    kwargs = {"imgsz": imgsz, "conf": conf, "iou": iou, "max_det": max_det, "verbose": False, "device": device}
     if half:
         kwargs["quantize"] = 16  # 等价于旧版 half=True，避免 deprecation warning
-    call = lambda: model.predict(source, **kwargs)  # noqa: E731
+    call = lambda: model.predict(source, **kwargs)
 
     warm_iters, warm_seconds, snap_before = warmup_with_clock_check(
         call, device, warmup_seconds, monitor, max_iters=2000
@@ -895,15 +891,37 @@ def result_row(measurement: Measurement, model_result: ModelResult) -> dict:
 
 def write_csv(path: Path, models: list[ModelResult]) -> None:
     fields = [
-        "model", "weights", "mode", "batch", "params_m", "gflops",
-        "fps", "fps_std", "fps_cv_pct",
-        "latency_ms", "latency_std", "latency_cv_pct", "per_image_ms",
-        "gpu_ms", "gpu_share_pct",
-        "iter_p50_ms", "iter_p95_ms", "iter_p99_ms",
-        "avg_det", "peak_mem_mb",
-        "sm_clock_before", "sm_clock_after", "power_w", "temp_c", "throttle",
-        "drift_pct", "stability", "warmup_iters", "warmup_seconds",
-        "repeats_fps", "repeats_latency_ms",
+        "model",
+        "weights",
+        "mode",
+        "batch",
+        "params_m",
+        "gflops",
+        "fps",
+        "fps_std",
+        "fps_cv_pct",
+        "latency_ms",
+        "latency_std",
+        "latency_cv_pct",
+        "per_image_ms",
+        "gpu_ms",
+        "gpu_share_pct",
+        "iter_p50_ms",
+        "iter_p95_ms",
+        "iter_p99_ms",
+        "avg_det",
+        "peak_mem_mb",
+        "sm_clock_before",
+        "sm_clock_after",
+        "power_w",
+        "temp_c",
+        "throttle",
+        "drift_pct",
+        "stability",
+        "warmup_iters",
+        "warmup_seconds",
+        "repeats_fps",
+        "repeats_latency_ms",
     ]
     rows = [result_row(m, mr) for mr in models for m in mr.measurements]
     with path.open("w", newline="", encoding="utf-8-sig") as handle:
@@ -913,7 +931,9 @@ def write_csv(path: Path, models: list[ModelResult]) -> None:
             writer.writerow({key: row.get(key, "") for key in fields})
 
 
-def write_markdown(path: Path, env: dict, args: argparse.Namespace, models: list[ModelResult], warnings: list[str]) -> None:
+def write_markdown(
+    path: Path, env: dict, args: argparse.Namespace, models: list[ModelResult], warnings: list[str]
+) -> None:
     lines: list[str] = []
     lines.append("# YOLO 检测模型 FPS 基准测试报告")
     lines.append("")
@@ -925,12 +945,21 @@ def write_markdown(path: Path, env: dict, args: argparse.Namespace, models: list
     lines.append("| 项目 | 值 |")
     lines.append("| --- | --- |")
     env_keys = [
-        ("GPU", "gpu"), ("GPU 显存 (GB)", "gpu_vram_gb"), ("GPU 驱动", "gpu_driver"),
-        ("CUDA 版本", "torch_cuda"), ("cuDNN", "cudnn"), ("PyTorch", "torch"),
-        ("Ultralytics", "ultralytics"), ("Python", "python"), ("操作系统", "platform"),
-        ("CPU", "cpu"), ("CPU 线程", "torch_threads"), ("进程高优先级", "process_high_priority"),
+        ("GPU", "gpu"),
+        ("GPU 显存 (GB)", "gpu_vram_gb"),
+        ("GPU 驱动", "gpu_driver"),
+        ("CUDA 版本", "torch_cuda"),
+        ("cuDNN", "cudnn"),
+        ("PyTorch", "torch"),
+        ("Ultralytics", "ultralytics"),
+        ("Python", "python"),
+        ("操作系统", "platform"),
+        ("CPU", "cpu"),
+        ("CPU 线程", "torch_threads"),
+        ("进程高优先级", "process_high_priority"),
         ("测量前系统 CPU 占用 (%)", "cpu_load_pct"),
-        ("电源方案", "power_scheme"), ("GPU 最大 SM 时钟 (MHz)", "gpu_max_sm_clock_mhz"),
+        ("电源方案", "power_scheme"),
+        ("GPU 最大 SM 时钟 (MHz)", "gpu_max_sm_clock_mhz"),
         ("GPU 功耗上限 (W)", "gpu_power_limit_w"),
     ]
     for label, key in env_keys:
@@ -943,27 +972,46 @@ def write_markdown(path: Path, env: dict, args: argparse.Namespace, models: list
 
     lines.append("## 2. 测量协议")
     lines.append("")
-    lines.append(f"- **输入尺寸**：{args.imgsz} × {args.imgsz}；**精度**：{args.precision.upper()}；"
-                 f"**设备**：`{args.device}`；**batch**：{args.batch_sizes}。")
+    lines.append(
+        f"- **输入尺寸**：{args.imgsz} × {args.imgsz}；**精度**：{args.precision.upper()}；"
+        f"**设备**：`{args.device}`；**batch**：{args.batch_sizes}。"
+    )
     lines.append(f"- **预热**：≥ {args.warmup:.1f} s 且 ≥ 30 次迭代；若 SM 时钟低于最大值的 70%，自动补一轮预热。")
-    lines.append(f"- **重复**：{args.repeats} 轮独立重复；纯前向/Graph 每轮 {args.runs} 次，端到端每轮 {args.e2e_runs} 次。")
+    lines.append(
+        f"- **重复**：{args.repeats} 轮独立重复；纯前向/Graph 每轮 {args.runs} 次，端到端每轮 {args.e2e_runs} 次。"
+    )
     lines.append("- **主指标**：各轮延迟中位数 L；`FPS = batch × 1000 / L`；单图等效延迟 `L / batch`。")
     lines.append("- **标准差 / CV**：对各轮 FPS 与延迟分别计算；CV 越小越稳定（<1% 优秀，<3% 良好，<5% 可接受）。")
-    lines.append("- **pure（Eager 前向）**：只调用 `net(x)`，不含前处理/NMS/Results 封装；"
-                 "包含 PyTorch Python 调度与 kernel launch 开销。")
-    lines.append("- **graph（CUDA Graph）**：捕获 `net(x)` 后重放，剔除 Python/launch 开销，"
-                 "衡量 GPU 计算上限；仅 CUDA 可用。")
-    lines.append("- **Event ms**：CUDA Event 测得的 GPU 流时间；Eager 前向若 CPU 启动跟不上，"
-                 "会包含 kernel 之间的空闲间隙；CUDA Graph 的 Event 时间即 GPU 执行时间。")
-    lines.append("- **e2e（端到端）**：`model.predict()`，含 letterbox、归一化、H2D、前向、NMS、"
-                 "Results 封装；不含磁盘读图/JPEG 解码（图片已预加载）。")
-    lines.append("- **注意**：e2e 包含 CPU 前处理与 H2D，在 Windows 动态调频下 GPU 可能间歇降频，"
-                 "CV 偏高属于正常现象；模型结构对比请以 pure/graph 为主，e2e 作为部署参考。")
+    lines.append(
+        "- **pure（Eager 前向）**：只调用 `net(x)`，不含前处理/NMS/Results 封装；"
+        "包含 PyTorch Python 调度与 kernel launch 开销。"
+    )
+    lines.append(
+        "- **graph（CUDA Graph）**：捕获 `net(x)` 后重放，剔除 Python/launch 开销，衡量 GPU 计算上限；仅 CUDA 可用。"
+    )
+    lines.append(
+        "- **Event ms**：CUDA Event 测得的 GPU 流时间；Eager 前向若 CPU 启动跟不上，"
+        "会包含 kernel 之间的空闲间隙；CUDA Graph 的 Event 时间即 GPU 执行时间。"
+    )
+    lines.append(
+        "- **e2e（端到端）**：`model.predict()`，含 letterbox、归一化、H2D、前向、NMS、"
+        "Results 封装；不含磁盘读图/JPEG 解码（图片已预加载）。"
+    )
+    lines.append(
+        "- **注意**：e2e 包含 CPU 前处理与 H2D，在 Windows 动态调频下 GPU 可能间歇降频，"
+        "CV 偏高属于正常现象；模型结构对比请以 pure/graph 为主，e2e 作为部署参考。"
+    )
     lines.append("- **检测数**：端到端每图平均检测框数（受 conf/iou/max_det 与输入图片影响）。")
     lines.append(f"- **端到端阈值**：conf={args.conf}，iou={args.iou}，max_det={args.max_det}。")
-    lines.append(f"- **输入**：pure/graph 为固定随机张量；e2e 为真实图片 `{env.get('image_dir') or '无'}`"
-                 f"（{env.get('e2e_resize', 'square')} 预处理），共 {env.get('image_count', 0)} 张。")
-    lines.append("- **cuDNN benchmark**：%s；**cuDNN TF32**：%s。" % (env.get("cudnn_benchmark"), env.get("cudnn_allow_tf32")))
+    lines.append(
+        f"- **输入**：pure/graph 为固定随机张量；e2e 为真实图片 `{env.get('image_dir') or '无'}`"
+        f"（{env.get('e2e_resize', 'square')} 预处理），共 {env.get('image_count', 0)} 张。"
+    )
+    lines.append(
+        "- **cuDNN benchmark**：{}；**cuDNN TF32**：{}。".format(
+            env.get("cudnn_benchmark"), env.get("cudnn_allow_tf32")
+        )
+    )
     lines.append("- **CPU 侧**：eager 前向受 Python/CPU 调度影响显著；测量前请关闭 QQ、浏览器、同步盘等后台程序。")
     lines.append("- 所有数值为同一进程、同一 GPU、连续测量；模型按列表顺序执行。")
     lines.append("")
@@ -975,7 +1023,9 @@ def write_markdown(path: Path, env: dict, args: argparse.Namespace, models: list
         mode_counter += 1
         lines.append(f"### 3.{mode_counter} {MODE_LABELS[mode]}")
         lines.append("")
-        lines.append("| 模型 | Params (M) | GFLOPs | Batch | 延迟 (ms) | FPS | FPS std | 延迟 CV (%) | Event ms | 检测数 | 每图 ms | 稳定 |")
+        lines.append(
+            "| 模型 | Params (M) | GFLOPs | Batch | 延迟 (ms) | FPS | FPS std | 延迟 CV (%) | Event ms | 检测数 | 每图 ms | 稳定 |"
+        )
         lines.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
         for mr in models:
             rows = sorted([m for m in mr.measurements if m.mode == mode], key=lambda m: m.batch)
@@ -1000,9 +1050,11 @@ def write_markdown(path: Path, env: dict, args: argparse.Namespace, models: list
             lines.append("")
             batches = sorted({m.batch for mr in models for m in mr.measurements if m.mode in {"pure", "e2e"}})
             columns = [(mode, batch) for batch in batches for mode in ("pure", "e2e")]
-            lines.append("| 模型 | " + " | ".join(
-                f"{'纯前向' if mode == 'pure' else '端到端'} bs={batch}" for mode, batch in columns
-            ) + " |")
+            lines.append(
+                "| 模型 | "
+                + " | ".join(f"{'纯前向' if mode == 'pure' else '端到端'} bs={batch}" for mode, batch in columns)
+                + " |"
+            )
             lines.append("| --- | " + " | ".join("---:" for _ in columns) + " |")
             for mr in models:
                 cells = []
@@ -1040,11 +1092,13 @@ def write_markdown(path: Path, env: dict, args: argparse.Namespace, models: list
     lines.append("## 7. 复现")
     lines.append("")
     lines.append("```bash")
-    lines.append(env.get("command") or ("python " + " ".join([Path(sys.argv[0]).name] + sys.argv[1:])))
+    lines.append(env.get("command") or ("python " + " ".join([Path(sys.argv[0]).name, *sys.argv[1:]])))
     lines.append("```")
     lines.append("")
-    lines.append("论文中建议注明：PyTorch eager / CUDA Graph / 端到端 三种口径，"
-                 "并报告 3 次独立运行的中位数；若与 TensorRT 等部署框架对比，需另行说明。")
+    lines.append(
+        "论文中建议注明：PyTorch eager / CUDA Graph / 端到端 三种口径，"
+        "并报告 3 次独立运行的中位数；若与 TensorRT 等部署框架对比，需另行说明。"
+    )
     lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
 
@@ -1081,8 +1135,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", default=None, help="cuda:0 / cpu；默认自动")
     parser.add_argument("--precision", choices=["fp32", "fp16"], default="fp32")
     parser.add_argument("--modes", default="pure,e2e", help="pure,e2e,graph 的任意组合")
-    parser.add_argument("--e2e-resize", choices=["square", "short", "none"], default="square",
-                        help="端到端输入预处理：square=直接缩放到 imgsz；short=短边缩放；none=原图")
+    parser.add_argument(
+        "--e2e-resize",
+        choices=["square", "short", "none"],
+        default="square",
+        help="端到端输入预处理：square=直接缩放到 imgsz；short=短边缩放；none=原图",
+    )
     parser.add_argument("--warmup", type=float, default=DEFAULT_WARMUP_SECONDS, help="warmup 秒数")
     parser.add_argument("--runs", type=int, default=DEFAULT_RUNS, help="纯前向每轮迭代数")
     parser.add_argument("--e2e-runs", type=int, default=DEFAULT_E2E_RUNS, help="端到端每轮迭代数")
@@ -1191,7 +1249,7 @@ def main() -> int:
         monitor.error = "用户禁用"
 
     env = collect_env(args.device, monitor, priority_set, priority_error)
-    env["command"] = "python " + " ".join([Path(sys.argv[0]).name] + sys.argv[1:])
+    env["command"] = "python " + " ".join([Path(sys.argv[0]).name, *sys.argv[1:]])
     idle_snapshot = monitor.snapshot()
     if idle_snapshot:
         env["gpu_idle_clock_mhz"] = idle_snapshot.get("sm_clock_mhz")
@@ -1201,9 +1259,7 @@ def main() -> int:
     for name in missing:
         print(f"[SKIP] {name}: 权重不存在 {resolve_weights(models[name])}")
 
-    images, image_dir = (
-        find_images(max(batch_sizes), args.e2e_resize, args.imgsz) if "e2e" in modes else ([], None)
-    )
+    images, image_dir = find_images(max(batch_sizes), args.e2e_resize, args.imgsz) if "e2e" in modes else ([], None)
     if images:
         env["image_dir"] = str(image_dir)
         env["image_count"] = len(images)
@@ -1224,7 +1280,9 @@ def main() -> int:
             )
     apps = gpu_compute_apps() if cuda else []
     if apps:
-        warnings.append("检测到其他 GPU 进程（可能引入抖动）：" + "、".join(apps[:6]) + (" 等" if len(apps) > 6 else ""))
+        warnings.append(
+            "检测到其他 GPU 进程（可能引入抖动）：" + "、".join(apps[:6]) + (" 等" if len(apps) > 6 else "")
+        )
     scheme_high = is_high_performance_scheme(env.get("power_scheme"))
     if scheme_high is False:
         warnings.append(f"Windows 电源方案不是高性能/卓越性能：{env.get('power_scheme')}；建议切换后再测。")
@@ -1233,7 +1291,9 @@ def main() -> int:
     if not cuda:
         warnings.append("未使用 CUDA，FPS 为 CPU 结果，不能与 GPU 论文结果直接比较。")
     if "e2e" in modes and not images:
-        warnings.append(f"未找到真实图片（候选目录：{', '.join(str(p) for p in IMAGE_DIR_CANDIDATES)}），端到端模式跳过。")
+        warnings.append(
+            f"未找到真实图片（候选目录：{', '.join(str(p) for p in IMAGE_DIR_CANDIDATES)}），端到端模式跳过。"
+        )
     if any(b > len(images) for b in batch_sizes) and "e2e" in modes:
         warnings.append(f"图片数 {len(images)} 小于部分 batch，相关端到端配置将跳过。")
     if not cuda:
@@ -1286,18 +1346,26 @@ def main() -> int:
                     params_m=round(params_m, 3),
                     gflops=round(flops, 2) if flops else None,
                 )
-                print(f"    Params {params_m:.2f} M | GFLOPs {fmt(model_result.gflops, 2)} | dtype "
-                      f"{'fp16' if half else 'fp32'}")
+                print(
+                    f"    Params {params_m:.2f} M | GFLOPs {fmt(model_result.gflops, 2)} | dtype "
+                    f"{'fp16' if half else 'fp32'}"
+                )
 
                 for batch in batch_sizes:
                     x = make_pure_input(batch, args.imgsz, args.device, half, args.seed)
                     if "pure" in modes:
                         try:
                             measurement = measure_pure(
-                                net, x, args.device,
-                                model_name=name, weights=str(path),
-                                runs=args.runs, repeats=args.repeats, dist_runs=args.dist_runs,
-                                warmup_seconds=args.warmup, monitor=monitor,
+                                net,
+                                x,
+                                args.device,
+                                model_name=name,
+                                weights=str(path),
+                                runs=args.runs,
+                                repeats=args.repeats,
+                                dist_runs=args.dist_runs,
+                                warmup_seconds=args.warmup,
+                                monitor=monitor,
                             )
                             model_result.measurements.append(measurement)
                             print_measurement(measurement)
@@ -1308,10 +1376,16 @@ def main() -> int:
                     if "graph" in modes and cuda:
                         try:
                             measurement = measure_graph(
-                                net, x, args.device,
-                                model_name=name, weights=str(path),
-                                runs=args.runs, repeats=args.repeats, dist_runs=args.dist_runs,
-                                warmup_seconds=args.warmup, monitor=monitor,
+                                net,
+                                x,
+                                args.device,
+                                model_name=name,
+                                weights=str(path),
+                                runs=args.runs,
+                                repeats=args.repeats,
+                                dist_runs=args.dist_runs,
+                                warmup_seconds=args.warmup,
+                                monitor=monitor,
                             )
                             model_result.measurements.append(measurement)
                             print_measurement(measurement)
@@ -1329,11 +1403,22 @@ def main() -> int:
                         source = images[0] if batch == 1 else images[:batch]
                         try:
                             measurement = measure_e2e(
-                                model, source, batch, args.device,
-                                model_name=name, weights=str(path),
-                                imgsz=args.imgsz, conf=args.conf, iou=args.iou, max_det=args.max_det,
-                                half=half, runs=args.e2e_runs, repeats=args.repeats,
-                                dist_runs=args.dist_runs_e2e, warmup_seconds=args.warmup, monitor=monitor,
+                                model,
+                                source,
+                                batch,
+                                args.device,
+                                model_name=name,
+                                weights=str(path),
+                                imgsz=args.imgsz,
+                                conf=args.conf,
+                                iou=args.iou,
+                                max_det=args.max_det,
+                                half=half,
+                                runs=args.e2e_runs,
+                                repeats=args.repeats,
+                                dist_runs=args.dist_runs_e2e,
+                                warmup_seconds=args.warmup,
+                                monitor=monitor,
                             )
                             model_result.measurements.append(measurement)
                             print_measurement(measurement)
@@ -1369,8 +1454,10 @@ def main() -> int:
     print("\n" + "=" * 96)
     print("汇总（中位数；FPS = batch × 1000 / L）")
     print("=" * 96)
-    print(f"{pad('模型', 18)}{pad('模式', 12)}{pad('Batch', 7)}{pad('延迟(ms)', 12)}"
-          f"{pad('FPS', 10)}{pad('CV(%)', 9)}{pad('Event(ms)', 11)}稳定")
+    print(
+        f"{pad('模型', 18)}{pad('模式', 12)}{pad('Batch', 7)}{pad('延迟(ms)', 12)}"
+        f"{pad('FPS', 10)}{pad('CV(%)', 9)}{pad('Event(ms)', 11)}稳定"
+    )
     print("-" * 96)
     for model_result in results:
         for measurement in sorted(model_result.measurements, key=lambda m: (m.mode, m.batch)):
